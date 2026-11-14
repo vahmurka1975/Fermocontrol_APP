@@ -124,6 +124,7 @@ import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import ru.fermocontrol.data.BatchPdf
 import ru.fermocontrol.data.PdfRequest
+import ru.fermocontrol.model.CostCalculator
 
 
 private val RU: Locale = Locale.forLanguageTag("ru-RU")
@@ -146,6 +147,8 @@ fun BatchDetailSheet(
     newCameraUri: () -> Uri,
     onDeleteLog: (WeightLog) -> Unit,
     onDeleteBatch: () -> Unit,
+    electricity: Double,
+    onDuplicate: () -> Unit,
 ) {
     val p = LocalAppPalette.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -213,6 +216,7 @@ fun BatchDetailSheet(
 
                 SectionTitle("Паспорт партии")
                 Passport(batch)
+				batch.cost?.let { CostCard(CostCalculator.calculate(batch, it, electricity)) }
                     Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(top = 12.dp),
@@ -240,7 +244,17 @@ fun BatchDetailSheet(
                         modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                     ) { Text("Обложка", maxLines = 1) }
                 }
-
+                OutlinedButton(
+                    onClick = onDuplicate,
+                    enabled = !saving,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, p.secondaryLine),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = p.secondary,
+                        contentColor = p.onSecondary,
+                    ),
+                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 44.dp),
+                ) { Text("Дублировать продукт", maxLines = 1) }
                 SectionTitle("Фотографии")
                 PhotoSection(batch, logsAsc, photoFile) { viewerPhoto = it }
 

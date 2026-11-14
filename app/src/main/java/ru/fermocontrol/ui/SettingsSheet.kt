@@ -98,6 +98,7 @@ data class SettingsUiState(
     val interval: Int = 3,
     val pace: Double = 1.5,
 	val paletteId: String = "forest",
+	val electricity: Double = 0.0
 )
 
 class SettingsActions(
@@ -118,6 +119,7 @@ class SettingsActions(
     val onGuide: () -> Unit = {},
     val onResetDemo: () -> Unit = {},
 	val onPaletteChange: (String) -> Unit = {},
+	val onElectricityChange: (Double) -> Unit = {}
 )
 
 /** Содержимое листа «Настройки». Оболочку (фон, скругление, scrim) даёт ваш ModalBottomSheet. */
@@ -315,18 +317,22 @@ private fun ControlParams(s: SettingsUiState, a: SettingsActions) {
         )
         if (open) {
             SettingRow("Интервал взвешиваний", "Через сколько суток показывать напоминание",
-                s.interval.toString(), "Интервал взвешивания в сутках", KeyboardType.Number) { t ->
-                t.toIntOrNull()?.takeIf { it in 1..30 }?.let(a.onIntervalChange)
-            }
-            SettingRow("Порог внимания, %/сут", "Зависит от продукта и технологии",
-                s.pace.toString(), "Порог внимания в процентах за сутки", KeyboardType.Decimal) { t ->
-                t.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.1..20.0 }?.let(a.onPaceChange)
-            }
-            Text(
-                "Это напоминания внутри журнала, не фоновые уведомления. Показания датчиков не считываются.",
-                color = TextMuted, fontSize = 10.5.sp, lineHeight = 16.8.sp,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+    s.interval.toString(), "Интервал взвешивания в сутках", KeyboardType.Number) { t ->
+    t.toIntOrNull()?.takeIf { it in 1..30 }?.let(a.onIntervalChange)
+}
+SettingRow("Порог внимания, %/сут", "Зависит от продукта и технологии",
+    s.pace.toString(), "Порог внимания в процентах за сутки", KeyboardType.Decimal) { t ->
+    t.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.1..20.0 }?.let(a.onPaceChange)
+}
+SettingRow("Электричество, ₽/кг в сутки", "Ставка камеры на 1 кг продукта",
+    s.electricity.toString(), "Ставка электричества", KeyboardType.Decimal) { t ->
+    t.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..100.0 }?.let(a.onElectricityChange)
+}
+Text(
+    "Это напоминания внутри журнала, не фоновые уведомления. Показания датчиков не считываются.",
+    color = TextMuted, fontSize = 10.5.sp, lineHeight = 16.8.sp,
+    modifier = Modifier.padding(top = 8.dp),
+)
         }
     }
 }

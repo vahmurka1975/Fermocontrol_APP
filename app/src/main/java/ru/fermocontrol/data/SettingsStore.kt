@@ -21,4 +21,8 @@ class SettingsStore(context: Context) {
     var pace: Double
         get() = prefs.getString("pace", null)?.toDoubleOrNull() ?: 1.5
         set(v) = prefs.edit().putString("pace", v.toString()).apply()
+    
+	var electricity: Double
+    get() = prefs.getString("electricity", null)?.toDoubleOrNull() ?: 0.0
+    set(v) = prefs.edit().putString("electricity", v.toString()).apply()		
 }

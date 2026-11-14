@@ -135,6 +135,8 @@ class MainActivity : ComponentActivity() {
                                 newCameraUri = journal.photos::newCameraUri,
                                 onDeleteLog = journal::deleteLog,
                                 onDeleteBatch = journal::deleteBatch,
+                                electricity = journal.electricity,
+                                onDuplicate = journal::duplicateBatch,
                             )
 
                             if (journal.editOpen) {
@@ -182,6 +184,7 @@ class MainActivity : ComponentActivity() {
                                     interval = journal.interval,
                                     pace = journal.pace,
                                     paletteId = journal.paletteId,
+									electricity = journal.electricity,
                                 ),
                                 actions = SettingsActions(
                                     onClose = journal::closeSettings,
@@ -197,6 +200,7 @@ class MainActivity : ComponentActivity() {
                                     onPaletteChange = journal::changePalette,
                                     onGuide = { pending("Как читать показатели") },
                                     onResetDemo = { pending("Демо-данные") },
+									onElectricityChange = journal::updateElectricity,
                                 ),
                                 onDismiss = journal::closeSettings,
                                 externalBackup = journal.externalBackup,								
@@ -322,6 +326,14 @@ class JournalViewModel(application: Application) :
 
     var pace by mutableStateOf(settingsStore.pace)
         private set
+	
+	var electricity by mutableStateOf(settingsStore.electricity)
+        private set
+
+    fun updateElectricity(v: Double) {
+        electricity = v
+        settingsStore.electricity = v
+    }
 
     var updateStatus by mutableStateOf(
         "Сервер обновлений и установка Android-сборок не подключены."
@@ -912,7 +924,37 @@ class JournalViewModel(application: Application) :
             afterSave = { removePhotos(files) },
         )
     }
+    // ───────────── Дублирование ─────────────
 
+    /** Копия получает новый номер, пустые взвешивания и те же затраты. Обложку не копируем. */
+    fun duplicateBatch() {
+        if (loading || saving || loadError != null) return
+
+        val src = detailBatch ?: return
+        val maxId = batches.maxOfOrNull { it.id } ?: 0L
+        val maxNumber = batches.maxOfOrNull { it.number } ?: 0
+        val now = System.currentTimeMillis()
+
+        val copy = src.copy(
+            id = maxOf(now, maxId + 1L),
+            number = maxNumber + 1,
+            logs = emptyList(),
+            archived = false,
+            outcome = null,
+            closedAtEpochMs = null,
+            finalWeightGrams = null,
+            spoilReason = null,
+            closeComment = "",
+            photoFileName = null,
+            createdAtEpochMs = now,
+        )
+
+        commit(
+            updated = listOf(copy) + batches,
+            failText = "Не удалось дублировать продукт",
+            setError = { actionError = it },
+        )
+    }
     // ───────────── Настройки ─────────────
 
     fun openSettings() {
