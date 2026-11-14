@@ -500,6 +500,7 @@ class JournalViewModel(application: Application) :
                     id = maxOf(now, maxId + 1L),
                     number = maxNumber + 1,
                     name = draft.name,
+					cost = draft.cost,
                     category = draft.category,
                     rawMaterial = draft.rawMaterial,
                     spices = draft.spices,
@@ -737,6 +738,7 @@ class JournalViewModel(application: Application) :
 
         val edited = batch.copy(
             name = draft.name,
+			cost = draft.cost,
             category = draft.category,
             rawMaterial = draft.rawMaterial,
             spices = draft.spices,

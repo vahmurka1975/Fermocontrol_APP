@@ -27,6 +27,8 @@ import ru.fermocontrol.ui.components.SpiceEditor
 import ru.fermocontrol.ui.components.SpiceRowsSaver
 import ru.fermocontrol.ui.components.LabeledInput
 import ru.fermocontrol.ui.theme.LocalAppPalette
+import ru.fermocontrol.model.BatchCost
+import kotlin.math.roundToLong
 
 private const val CUSTOM_LABEL = "Свой продукт"
 private const val BASIS_PLACEHOLDER = "Выберите сырьё"
@@ -87,6 +89,11 @@ fun NewBatchDialog(
         mutableStateOf(initial?.humidityPercent?.let { formatNum(it) }.orEmpty())
     }
     var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
+	fun kopText(k: Long?) = k?.takeIf { it > 0 }?.let { formatNum(it / 100.0) }.orEmpty()
+    var rawPrice by rememberSaveable { mutableStateOf(kopText(initial?.cost?.rawPricePerKgKop)) }
+    var spicesRub by rememberSaveable { mutableStateOf(kopText(initial?.cost?.spicesKop)) }
+    var casingRub by rememberSaveable { mutableStateOf(kopText(initial?.cost?.casingKop)) }
+    var otherRub by rememberSaveable { mutableStateOf(kopText(initial?.cost?.otherKop)) }
     var submitted by rememberSaveable { mutableStateOf(false) }
 
     val weightV = parseNum(weight)
@@ -306,9 +313,19 @@ fun NewBatchDialog(
                 else -> "Добавить продукт"
             },
             enabled = !saving,
-        ) {
+                ) {
             submitted = true
             if (valid && weightV != null && targetV != null) {
+                fun rub(s: String) = ((parseNum(s) ?: 0.0).coerceAtLeast(0.0) * 100).roundToLong()
+                val priceKop = rub(rawPrice)
+                val cost = if (priceKop > 0L) BatchCost(
+                    rawWeightGrams = initial?.cost?.rawWeightGrams ?: weightV ?: 0.0,
+                    rawPricePerKgKop = priceKop,
+                    spicesKop = rub(spicesRub),
+                    casingKop = rub(casingRub),
+                    otherKop = rub(otherRub),
+                ) else null
+
                 onSave(
                     NewBatchDraft(
                         name = name.trim(),
@@ -322,6 +339,7 @@ fun NewBatchDialog(
                         temperatureC = tempV,
                         humidityPercent = humV,
                         note = note.trim(),
+                        cost = cost,
                     )
                 )
             }

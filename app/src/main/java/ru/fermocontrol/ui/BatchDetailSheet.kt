@@ -147,7 +147,7 @@ fun BatchDetailSheet(
     newCameraUri: () -> Uri,
     onDeleteLog: (WeightLog) -> Unit,
     onDeleteBatch: () -> Unit,
-    electricity: Double,
+	electricity: Double = 0.0,
     onDuplicate: () -> Unit,
 ) {
     val p = LocalAppPalette.current
