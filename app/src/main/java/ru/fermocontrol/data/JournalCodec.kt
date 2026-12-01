@@ -7,7 +7,7 @@ import ru.fermocontrol.model.BatchOutcome
 import ru.fermocontrol.model.WeightLog
 import ru.fermocontrol.model.MAX_SPICE_GRAMS_PER_KG
 import ru.fermocontrol.model.SpiceItem
-import ru.fermocontrol.model.BatchCost
+
 
 object JournalCodec {
 
@@ -84,15 +84,6 @@ object JournalCodec {
             batch.finalWeightGrams?.let { put("finalWeightGrams", it) }
             batch.spoilReason?.let { put("spoilReason", it) }
             if (batch.closeComment.isNotBlank()) put("closeComment", batch.closeComment)
-			batch.cost?.let { c ->
-            put("cost", JSONObject().apply {
-            put("rawWeightGrams", c.rawWeightGrams)
-            put("rawPricePerKgKop", c.rawPricePerKgKop)
-            put("spicesKop", c.spicesKop)
-            put("casingKop", c.casingKop)
-            put("otherKop", c.otherKop)
-            })
-            }
             put("note", batch.note)
             batch.temperatureC?.let { put("temperatureC", it) }
             batch.humidityPercent?.let { put("humidityPercent", it) }
@@ -143,16 +134,7 @@ object JournalCodec {
             finalWeightGrams = obj.nullableDouble("finalWeightGrams"),
             spoilReason = obj.nullableText("spoilReason"),
             closeComment = obj.textOrEmpty("closeComment"),
-			cost = if (obj.isNull("cost")) null else obj.getJSONObject("cost").let { c ->
-                BatchCost(
-                  c.getDouble("rawWeightGrams"),
-                  c.getLong("rawPricePerKgKop"),
-                  c.optLong("spicesKop", 0L),
-                  c.optLong("casingKop", 0L),
-                  c.optLong("otherKop", 0L)
-                )
-            },
-            archived = if (obj.isNull("archived")) {
+			archived = if (obj.isNull("archived")) {
                 false
             } else {
                 obj.getBoolean("archived")

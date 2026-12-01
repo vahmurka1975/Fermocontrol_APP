@@ -13,5 +13,4 @@ data class NewBatchDraft(
     val temperatureC: Double? = null,
     val humidityPercent: Double? = null,
     val note: String = "",
-	val cost: BatchCost? = null,
 )

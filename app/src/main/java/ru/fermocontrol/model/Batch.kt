@@ -27,7 +27,6 @@ data class Batch(
     val spoilReason: String? = null,
     val closeComment: String = "",
     val logs: List<WeightLog> = emptyList(),
-	val cost: BatchCost? = null,
 )
 
 /**
@@ -51,13 +50,4 @@ val SPOIL_REASONS = listOf(
     "Пересушена, корка",
     "Нарушена температура",
     "Другое",
-)
-
-/** Затраты на закладку. Деньги в копейках. */
-data class BatchCost(
-    val rawWeightGrams: Double,
-    val rawPricePerKgKop: Long,
-    val spicesKop: Long = 0L,
-    val casingKop: Long = 0L,
-    val otherKop: Long = 0L,
 )

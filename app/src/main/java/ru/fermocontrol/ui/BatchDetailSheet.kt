@@ -124,7 +124,6 @@ import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import ru.fermocontrol.data.BatchPdf
 import ru.fermocontrol.data.PdfRequest
-import ru.fermocontrol.model.CostCalculator
 
 
 private val RU: Locale = Locale.forLanguageTag("ru-RU")
@@ -216,7 +215,7 @@ fun BatchDetailSheet(
 
                 SectionTitle("Паспорт партии")
                 Passport(batch)
-				batch.cost?.let { CostCard(CostCalculator.calculate(batch, it, electricity)) }
+	                
                     Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(top = 12.dp),

@@ -135,7 +135,6 @@ class MainActivity : ComponentActivity() {
                                 newCameraUri = journal.photos::newCameraUri,
                                 onDeleteLog = journal::deleteLog,
                                 onDeleteBatch = journal::deleteBatch,
-                                electricity = journal.electricity,
                                 onDuplicate = journal::duplicateBatch,
                             )
 
@@ -184,7 +183,6 @@ class MainActivity : ComponentActivity() {
                                     interval = journal.interval,
                                     pace = journal.pace,
                                     paletteId = journal.paletteId,
-									electricity = journal.electricity,
                                 ),
                                 actions = SettingsActions(
                                     onClose = journal::closeSettings,
@@ -200,7 +198,6 @@ class MainActivity : ComponentActivity() {
                                     onPaletteChange = journal::changePalette,
                                     onGuide = { pending("Как читать показатели") },
                                     onResetDemo = { pending("Демо-данные") },
-									onElectricityChange = journal::updateElectricity,
                                 ),
                                 onDismiss = journal::closeSettings,
                                 externalBackup = journal.externalBackup,								
@@ -327,14 +324,6 @@ class JournalViewModel(application: Application) :
     var pace by mutableStateOf(settingsStore.pace)
         private set
 	
-	var electricity by mutableStateOf(settingsStore.electricity)
-        private set
-
-    fun updateElectricity(v: Double) {
-        electricity = v
-        settingsStore.electricity = v
-    }
-
     var updateStatus by mutableStateOf(
         "Сервер обновлений и установка Android-сборок не подключены."
     )
@@ -500,7 +489,6 @@ class JournalViewModel(application: Application) :
                     id = maxOf(now, maxId + 1L),
                     number = maxNumber + 1,
                     name = draft.name,
-					cost = draft.cost,
                     category = draft.category,
                     rawMaterial = draft.rawMaterial,
                     spices = draft.spices,
@@ -738,7 +726,6 @@ class JournalViewModel(application: Application) :
 
         val edited = batch.copy(
             name = draft.name,
-			cost = draft.cost,
             category = draft.category,
             rawMaterial = draft.rawMaterial,
             spices = draft.spices,
