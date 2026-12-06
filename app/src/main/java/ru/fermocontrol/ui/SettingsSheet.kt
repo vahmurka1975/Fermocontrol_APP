@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalUriHandler
 import ru.fermocontrol.ui.theme.AppPalette
 import ru.fermocontrol.ui.theme.AppPalettes
 import ru.fermocontrol.ui.theme.LocalAppPalette
@@ -47,6 +48,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import ru.fermocontrol.data.ExternalBackup
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 
 // ---- Палитра из CSS .backup-* ----
 private val Amber = Color(0xFFEDC58C) // предупреждение, не зависит от темы
@@ -155,6 +159,7 @@ fun SettingsSheet(state: SettingsUiState, actions: SettingsActions, externalBack
     ExternalBackupCard(externalBackup, narrow, tiny)
     ThemeCard(state, actions, narrow)
     UpdatesCard(state, actions)
+	SupportCard(narrow)
 }
 
         ControlParams(state, actions)
@@ -644,5 +649,27 @@ private fun ExternalBackupCard(backup: ExternalBackup, narrow: Boolean, tiny: Bo
                 "Лучше выбрать облачную папку или карту памяти: копия во внутренней памяти " +
                 "не защитит от потери телефона.",
         )
+    }
+}
+private const val SBP_DONATE_URL =
+    "https://qr.nspk.ru/BS1A0058M48QPB5B8J5AL5GN4J8HE039"
+
+@Composable
+private fun SupportCard(narrow: Boolean) {
+    val uriHandler = LocalUriHandler.current
+
+    BackupCard(Icons.Outlined.Favorite, "Поддержать проект", "Если пригодилось", narrow) {
+        Text(
+            "Прошивка бесплатная, и так будет всегда. Если вы повторили проект " +
+                "и он оказался полезным, можно поддержать его добровольным донатом через СБП.",
+            color = TextBody, fontSize = 11.5.sp, lineHeight = 19.sp,
+        )
+        Box(Modifier.padding(top = 11.dp)) {
+            BackupButton(
+                "Поддержать через СБП", Icons.Outlined.Favorite,
+                { runCatching { uriHandler.openUri(SBP_DONATE_URL) } },
+                Modifier.fillMaxWidth(), main = true, compact = narrow,
+            )
+        }
     }
 }
