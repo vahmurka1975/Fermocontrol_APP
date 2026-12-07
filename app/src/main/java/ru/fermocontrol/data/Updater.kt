@@ -11,8 +11,8 @@ import java.net.URL
 data class UpdateInfo(val tag: String, val apkUrl: String, val size: Long)
 
 object Updater {
-    private const val OWNER = "OWNER"   // заменить
-    private const val REPO = "REPO"     // заменить
+    private const val OWNER = "vahmurka1975"
+    private const val REPO = "Fermocontrol_APP"
 
     /** null, если релизов или APK в релизе нет. */
     suspend fun latest(): UpdateInfo? = withContext(Dispatchers.IO) {
