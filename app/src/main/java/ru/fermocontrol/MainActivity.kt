@@ -200,6 +200,8 @@ private fun installUpdate(file: File) {
                                     logCount = journal.batches.sumOf { it.logs.size },
                                     storageStatus = "Журнал хранится в памяти приложения.",
                                     updateStatus = journal.updateStatus,
+									updateBusy = journal.updateBusy,
+									updateReady = journal.updateFile != null,
                                     versionTag = versionTag(),
                                     interval = journal.interval,
                                     pace = journal.pace,

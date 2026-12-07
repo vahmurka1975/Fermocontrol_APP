@@ -48,6 +48,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import ru.fermocontrol.data.ExternalBackup
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.foundation.Image
+import androidx.annotation.DrawableRes
+import ru.fermocontrol.R
 
 // ---- Палитра из CSS .backup-* ----
 private val Amber = Color(0xFFEDC58C) // предупреждение, не зависит от темы
@@ -94,12 +99,12 @@ data class SettingsUiState(
     val canRollback: Boolean = false,
     val canSaveRecovery: Boolean = false,
     val recoveryStatus: String = "",
-    val updateStatus: String = "Сервер обновлений и установка Android-сборок в макете не подключены.",
-    val versionTag: String = "v0.4.1",
+    val updateStatus: String = "Нажмите «Проверить обновления».",
+    val versionTag: String = "",
     val interval: Int = 3,
     val pace: Double = 1.5,
     val paletteId: String = "forest",
-	val updateBusy: Boolean = false,
+    val updateBusy: Boolean = false,
     val updateReady: Boolean = false,
 )
 
@@ -149,24 +154,17 @@ fun SettingsSheet(state: SettingsUiState, actions: SettingsActions, externalBack
             ) { Icon(Icons.Outlined.Close, "Закрыть настройки", tint = TextSoft) }
         }
 
-                Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            // Облако отключено: резервное копирование на Яндекс Диск и Google Диск пока не делаем.
-            // CloudCard(state, actions, narrow, tiny)
-            LocalCard(state, actions, narrow, tiny)
-            ExternalBackupCard(externalBackup, narrow, tiny)
+            Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            LocalCard(state, actions, externalBackup, narrow, tiny)
             ThemeCard(state, actions, narrow)
             UpdatesCard(state, actions)
+            ControlParams(state, actions, narrow)
             SupportCard(narrow)
+            FeedbackCard(narrow)
         }
 
-        ControlParams(state, actions)
-
-        Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             TextAction("Как читать показатели", null, actions.onGuide)
-            TextAction("Восстановить демо-данные", null, actions.onResetDemo, color = Color(0xFFC58A82))
         }
         Text(
             "Локальные копии работают без облака. Формат файла предназначен для этого макета.",
@@ -215,8 +213,24 @@ private fun CloudCard(s: SettingsUiState, a: SettingsActions, narrow: Boolean, t
 */
 
 @Composable
-private fun LocalCard(s: SettingsUiState, a: SettingsActions, narrow: Boolean, tiny: Boolean) {
-    BackupCard(Icons.Outlined.PhoneAndroid, "На устройстве", "Локальное резервное копирование", narrow) {
+private fun LocalCard(
+    s: SettingsUiState, a: SettingsActions, backup: ExternalBackup,
+    narrow: Boolean, tiny: Boolean,
+) {
+    val pickFolder = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> if (uri != null) backup.setFolder(uri) }
+
+    val last = backup.lastSuccessMs
+    val summary = when {
+        backup.running -> "Копируем…"
+        backup.folderName == null -> "Папка не выбрана"
+        last == 0L -> "Папка: ${backup.folderName}. Копий ещё не было."
+        else -> "Папка: ${backup.folderName}. Последняя копия: " +
+            SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(last))
+    }
+
+    BackupCard(Icons.Outlined.PhoneAndroid, "На устройстве", "Локальное копирование и автокопия", narrow) {
         Row(Modifier.padding(bottom = 15.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Stat(s.activeCount, "В работе", Modifier.weight(1f))
             Stat(s.archiveCount, "В архиве", Modifier.weight(1f))
@@ -226,120 +240,89 @@ private fun LocalCard(s: SettingsUiState, a: SettingsActions, narrow: Boolean, t
             BackupButton("Выгрузить", Icons.Outlined.FileDownload, a.onExport, it, main = true, compact = narrow)
             BackupButton("Восстановить", Icons.Outlined.FileUpload, a.onImport, it, compact = narrow)
         }
+        Box(Modifier.padding(top = 8.dp)) {
+            BackupButton("Поделиться копией", Icons.Outlined.Share, a.onShare,
+                Modifier.fillMaxWidth(), compact = narrow)
+        }
         Body(s.storageStatus)
         Body(s.backupStatus)
         Muted("Браузер не сообщает, сохранён ли файл на устройстве. Проверьте папку загрузок самостоятельно.")
         Muted("JSON сохраняет продукты, архив, журнал и добавленные фотографии. Восстановление — только после проверки и подтверждения.")
 
-        TextAction("Поделиться копией", Icons.Outlined.Share, a.onShare, Modifier.padding(top = 10.dp))
-
-        // details.backup-history
-        var open by remember { mutableStateOf(false) }
-        Column(Modifier.padding(top = 12.dp).fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-            Row(
-                Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 32.dp)
-                    .clickable(role = Role.Button) { open = !open },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                Icon(Icons.Outlined.ChevronRight, null, tint = ActionText,
-                    modifier = Modifier.size(15.dp).rotate(if (open) 90f else 0f))
-                Text("Автокопии и откат", color = ActionText, fontSize = 11.sp)
-            }
-            if (open) {
-                Column(Modifier.padding(top = 10.dp)) {
-                    if (s.autoBackups.isEmpty()) {
-                        Text("Автокопий пока нет.", color = TextMuted, fontSize = 11.sp,
-                            lineHeight = 17.6.sp, modifier = Modifier.padding(top = 2.dp, bottom = 5.dp))
-                    }
-                    s.autoBackups.forEachIndexed { i, item ->
-                        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-                        Row(Modifier.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(item.title, color = Label, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                                Text(item.subtitle, color = TextMuted, fontSize = 10.sp,
-                                    modifier = Modifier.padding(top = 3.dp))
-                            }
-                            val sh = RoundedCornerShape(11.dp)
-                            Box(
-                                Modifier.size(38.dp).clip(sh).background(BtnSec)
-                                    .border(1.dp, FieldLine, sh)
-                                    .clickable(role = Role.Button) { a.onRestoreAuto(item.id) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(Icons.AutoMirrored.Outlined.Undo, "Восстановить из автокопии",
-                                    tint = ActionText, modifier = Modifier.size(17.dp))
-                            }
-                        }
-                    }
-                    if (s.autoBackupStatus.isNotEmpty()) Muted(s.autoBackupStatus)
-                    if (s.canRollback) {
-                        BackupButton("Откатить восстановление", Icons.AutoMirrored.Outlined.Undo, a.onRollback,
-                            Modifier.fillMaxWidth().padding(top = 10.dp))
-                    }
-                    if (s.canSaveRecovery) {
-                        TextAction("Сохранить страховочную копию", null, a.onSaveRecovery,
-                            Modifier.padding(top = 9.dp))
-                    }
-                    if (s.recoveryStatus.isNotEmpty()) Muted(s.recoveryStatus)
-                    TextAction("Удалить только автокопии", null, a.onClearAutoBackups, minHeight = 40.dp)
-                    Muted("Автокопии хранятся только в этом браузере и пропадут при очистке его данных. " +
-                        "Журнал и страховочная копия при удалении автокопий не затрагиваются.")
-                }
+        // ---- Автокопия ----
+        Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(Line))
+        Text("Ежедневная автокопия в папку", color = Label, fontSize = 12.sp,
+            fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 12.dp))
+        Row(
+            Modifier.padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(summary, color = TextBody, fontSize = 11.5.sp, lineHeight = 19.sp,
+                modifier = Modifier.weight(1f))
+            Switch(
+                checked = backup.enabled,
+                onCheckedChange = { on ->
+                    if (on && backup.folderName == null) pickFolder.launch(null)
+                    else backup.setEnabled(on)
+                },
+                colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = OnAccent),
+            )
+        }
+        backup.error?.let {
+            Text(it, color = Color(0xFFC58A82), fontSize = 11.sp, lineHeight = 17.6.sp,
+                modifier = Modifier.padding(top = 11.dp))
+        }
+        if (backup.folderName != null) {
+            Box(Modifier.padding(top = 11.dp)) {
+                BackupButton("Другая папка", Icons.Outlined.Folder,
+                    { pickFolder.launch(null) }, Modifier.fillMaxWidth(), compact = narrow)
             }
         }
+        Muted(
+            "Копия делается раз в сутки после сохранения журнала, пока приложение запущено. " +
+                "Лучше выбрать облачную папку или карту памяти: копия во внутренней памяти " +
+                "не защитит от потери телефона.",
+        )
     }
 }
 
 @Composable
 private fun UpdatesCard(s: SettingsUiState, a: SettingsActions) {
+    val version = s.versionTag.ifBlank { "—" }
     BackupCard(
-        Icons.Outlined.Refresh, "Приложение", "Обновление", LocalConfiguration.current.screenWidthDp <= 460,
-        trailing = { Text(s.versionTag, color = TextBody, fontSize = 10.sp) },
+        Icons.Outlined.Refresh, "Приложение", "Обновление",
+        LocalConfiguration.current.screenWidthDp <= 460,
+        trailing = { Text(version, color = TextBody, fontSize = 10.sp) },
     ) {
         StatusRow("Текущая версия") {
-    Text(s.versionTag, color = TextStrong, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-}
-BackupButton(
-    if (s.updateReady) "Установить обновление" else "Проверить обновления",
-    Icons.Outlined.Refresh, a.onCheckUpdates, Modifier.fillMaxWidth(),
-    main = s.updateReady, enabled = !s.updateBusy,
-)
-Muted(s.updateStatus)
+            Text(version, color = TextStrong, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        }
+        BackupButton(
+            if (s.updateReady) "Установить обновление" else "Проверить обновления",
+            Icons.Outlined.Refresh, a.onCheckUpdates, Modifier.fillMaxWidth(),
+            main = s.updateReady, enabled = !s.updateBusy,
+        )
+        Muted(s.updateStatus)
     }
 }
 
 @Composable
-private fun ControlParams(s: SettingsUiState, a: SettingsActions) {
-    var open by remember { mutableStateOf(false) }
-    Column(Modifier.padding(top = 14.dp).fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+private fun ControlParams(s: SettingsUiState, a: SettingsActions, narrow: Boolean) {
+    BackupCard(Icons.Outlined.Tune, "Контроль", "Параметры контроля продукта", narrow) {
+        SettingRow(
+            "Интервал взвешиваний", "Через сколько суток показывать напоминание",
+            s.interval.toString(), "Интервал взвешивания в сутках", KeyboardType.Number,
+        ) { t -> t.toIntOrNull()?.takeIf { it in 1..30 }?.let(a.onIntervalChange) }
+        SettingRow(
+            "Порог внимания, %/сут", "Зависит от продукта и технологии",
+            s.pace.toString(), "Порог внимания в процентах за сутки", KeyboardType.Decimal,
+        ) { t -> t.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.1..20.0 }?.let(a.onPaceChange) }
         Text(
-            "Параметры контроля продукта", color = ActionText, fontSize = 11.5.sp,
-            modifier = Modifier.padding(top = 13.dp).heightIn(min = 28.dp)
-                .clickable(role = Role.Button) { open = !open },
+            "Это напоминания внутри журнала, не фоновые уведомления. Показания датчиков не считываются.",
+            color = TextMuted, fontSize = 10.5.sp, lineHeight = 16.8.sp,
+            modifier = Modifier.padding(top = 8.dp),
         )
-        if (open) {
-            SettingRow(
-                "Интервал взвешиваний", "Через сколько суток показывать напоминание",
-                s.interval.toString(), "Интервал взвешивания в сутках", KeyboardType.Number,
-            ) { t ->
-                t.toIntOrNull()?.takeIf { it in 1..30 }?.let(a.onIntervalChange)
-            }
-            SettingRow(
-                "Порог внимания, %/сут", "Зависит от продукта и технологии",
-                s.pace.toString(), "Порог внимания в процентах за сутки", KeyboardType.Decimal,
-            ) { t ->
-                t.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.1..20.0 }?.let(a.onPaceChange)
-            }
-            Text(
-                "Это напоминания внутри журнала, не фоновые уведомления. Показания датчиков не считываются.",
-                color = TextMuted, fontSize = 10.5.sp, lineHeight = 16.8.sp,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
     }
 }
 
@@ -587,71 +570,7 @@ private fun ThemeSwatch(p: AppPalette, selected: Boolean, modifier: Modifier, on
     }
 }
 
-@Composable
-private fun ExternalBackupCard(backup: ExternalBackup, narrow: Boolean, tiny: Boolean) {
-    val pickFolder = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree(),
-    ) { uri -> if (uri != null) backup.setFolder(uri) }
 
-    val last = backup.lastSuccessMs
-    val summary = when {
-        backup.running -> "Копируем…"
-        backup.folderName == null -> "Папка не выбрана"
-        last == 0L -> "Папка: ${backup.folderName}. Копий ещё не было."
-        else -> "Папка: ${backup.folderName}. Последняя копия: " +
-            SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(last))
-    }
-
-    BackupCard(Icons.Outlined.Folder, "Автокопия", "Ежедневная копия в папку", narrow) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                summary, color = TextBody, fontSize = 11.5.sp, lineHeight = 19.sp,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = backup.enabled,
-                onCheckedChange = { on ->
-                    if (on && backup.folderName == null) pickFolder.launch(null)
-                    else backup.setEnabled(on)
-                },
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor = Accent,
-                    checkedThumbColor = OnAccent,
-                ),
-            )
-        }
-
-        backup.error?.let {
-            Text(
-                it, color = Color(0xFFC58A82), fontSize = 11.sp, lineHeight = 17.6.sp,
-                modifier = Modifier.padding(top = 11.dp),
-            )
-        }
-
-        if (backup.folderName != null) {
-            ButtonPair(tiny) {
-                BackupButton(
-                    "Другая папка", Icons.Outlined.Folder,
-                    { pickFolder.launch(null) }, it, compact = narrow,
-                )
-                BackupButton(
-                    "Копия сейчас", Icons.Outlined.FileUpload,
-                    { backup.runNow() }, it,
-                    enabled = backup.enabled && !backup.running, compact = narrow,
-                )
-            }
-        }
-
-        Muted(
-            "Копия делается раз в сутки после сохранения журнала, пока приложение запущено. " +
-                "Лучше выбрать облачную папку или карту памяти: копия во внутренней памяти " +
-                "не защитит от потери телефона.",
-        )
-    }
-}
 private const val SBP_DONATE_URL =
     "https://qr.nspk.ru/BS1A0058M48QPB5B8J5AL5GN4J8HE039"
 
@@ -672,5 +591,50 @@ private fun SupportCard(narrow: Boolean) {
                 Modifier.fillMaxWidth(), main = true, compact = narrow,
             )
         }
+    }
+}
+@Composable
+private fun FeedbackCard(narrow: Boolean) {
+    val uriHandler = LocalUriHandler.current
+    BackupCard(Icons.Outlined.Email, "Обратная связь", "Напишите нам", narrow) {
+        Text(
+            "Вопросы, ошибки и предложения можно отправить в любой удобный мессенджер.",
+            color = TextBody, fontSize = 11.5.sp, lineHeight = 19.sp,
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 14.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            MessengerIcon(R.drawable.ic_max, "MAX") {
+    runCatching { uriHandler.openUri("https://max.ru/+79636981220") }
+}
+MessengerIcon(R.drawable.ic_telegram, "Telegram") {
+    runCatching { uriHandler.openUri("https://t.me/Pushkino_Avto") }
+}
+MessengerIcon(R.drawable.ic_whatsapp, "WhatsApp") {
+    runCatching { uriHandler.openUri("https://wa.me/79636981220") }
+}
+MessengerIcon(R.drawable.ic_github, "GitHub") {
+    runCatching { uriHandler.openUri("https://github.com/vahmurka1975") }
+}
+        }
+    }
+}
+
+@Composable
+private fun MessengerIcon(
+    @DrawableRes icon: Int, name: String, onClick: () -> Unit,
+) {
+    Column(
+        Modifier.clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick).padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(
+            painter = painterResource(icon),
+            contentDescription = name,
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+        )
+        Text(name, color = TextBody, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
     }
 }
