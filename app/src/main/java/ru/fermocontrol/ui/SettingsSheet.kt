@@ -48,9 +48,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import ru.fermocontrol.data.ExternalBackup
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.ui.platform.LocalContext
 
 // ---- Палитра из CSS .backup-* ----
 private val Amber = Color(0xFFEDC58C) // предупреждение, не зависит от темы
@@ -101,8 +98,9 @@ data class SettingsUiState(
     val versionTag: String = "v0.4.1",
     val interval: Int = 3,
     val pace: Double = 1.5,
-	val paletteId: String = "forest",
-	val electricity: Double = 0.0
+    val paletteId: String = "forest",
+	val updateBusy: Boolean = false,
+    val updateReady: Boolean = false,
 )
 
 class SettingsActions(
@@ -122,8 +120,7 @@ class SettingsActions(
     val onPaceChange: (Double) -> Unit = {},
     val onGuide: () -> Unit = {},
     val onResetDemo: () -> Unit = {},
-	val onPaletteChange: (String) -> Unit = {},
-	val onElectricityChange: (Double) -> Unit = {}
+    val onPaletteChange: (String) -> Unit = {},
 )
 
 /** Содержимое листа «Настройки». Оболочку (фон, скругление, scrim) даёт ваш ModalBottomSheet. */
@@ -152,15 +149,15 @@ fun SettingsSheet(state: SettingsUiState, actions: SettingsActions, externalBack
             ) { Icon(Icons.Outlined.Close, "Закрыть настройки", tint = TextSoft) }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-    // Облако отключено: резервное копирование на Яндекс Диск и Google Диск пока не делаем.
-    // CloudCard(state, actions, narrow, tiny)
-    LocalCard(state, actions, narrow, tiny)
-    ExternalBackupCard(externalBackup, narrow, tiny)
-    ThemeCard(state, actions, narrow)
-    UpdatesCard(state, actions)
-	SupportCard(narrow)
-}
+                Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            // Облако отключено: резервное копирование на Яндекс Диск и Google Диск пока не делаем.
+            // CloudCard(state, actions, narrow, tiny)
+            LocalCard(state, actions, narrow, tiny)
+            ExternalBackupCard(externalBackup, narrow, tiny)
+            ThemeCard(state, actions, narrow)
+            UpdatesCard(state, actions)
+            SupportCard(narrow)
+        }
 
         ControlParams(state, actions)
 
@@ -303,10 +300,14 @@ private fun UpdatesCard(s: SettingsUiState, a: SettingsActions) {
         trailing = { Text(s.versionTag, color = TextBody, fontSize = 10.sp) },
     ) {
         StatusRow("Текущая версия") {
-            Text("Интерактивный макет", color = TextStrong, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-        }
-        BackupButton("Проверить обновления", Icons.Outlined.Refresh, a.onCheckUpdates, Modifier.fillMaxWidth())
-        Muted(s.updateStatus)
+    Text(s.versionTag, color = TextStrong, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+}
+BackupButton(
+    if (s.updateReady) "Установить обновление" else "Проверить обновления",
+    Icons.Outlined.Refresh, a.onCheckUpdates, Modifier.fillMaxWidth(),
+    main = s.updateReady, enabled = !s.updateBusy,
+)
+Muted(s.updateStatus)
     }
 }
 
@@ -321,23 +322,23 @@ private fun ControlParams(s: SettingsUiState, a: SettingsActions) {
                 .clickable(role = Role.Button) { open = !open },
         )
         if (open) {
-            SettingRow("Интервал взвешиваний", "Через сколько суток показывать напоминание",
-    s.interval.toString(), "Интервал взвешивания в сутках", KeyboardType.Number) { t ->
-    t.toIntOrNull()?.takeIf { it in 1..30 }?.let(a.onIntervalChange)
-}
-SettingRow("Порог внимания, %/сут", "Зависит от продукта и технологии",
-    s.pace.toString(), "Порог внимания в процентах за сутки", KeyboardType.Decimal) { t ->
-    t.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.1..20.0 }?.let(a.onPaceChange)
-}
-SettingRow("Электричество, ₽/кг в сутки", "Ставка камеры на 1 кг продукта",
-    s.electricity.toString(), "Ставка электричества", KeyboardType.Decimal) { t ->
-    t.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..100.0 }?.let(a.onElectricityChange)
-}
-Text(
-    "Это напоминания внутри журнала, не фоновые уведомления. Показания датчиков не считываются.",
-    color = TextMuted, fontSize = 10.5.sp, lineHeight = 16.8.sp,
-    modifier = Modifier.padding(top = 8.dp),
-)
+            SettingRow(
+                "Интервал взвешиваний", "Через сколько суток показывать напоминание",
+                s.interval.toString(), "Интервал взвешивания в сутках", KeyboardType.Number,
+            ) { t ->
+                t.toIntOrNull()?.takeIf { it in 1..30 }?.let(a.onIntervalChange)
+            }
+            SettingRow(
+                "Порог внимания, %/сут", "Зависит от продукта и технологии",
+                s.pace.toString(), "Порог внимания в процентах за сутки", KeyboardType.Decimal,
+            ) { t ->
+                t.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.1..20.0 }?.let(a.onPaceChange)
+            }
+            Text(
+                "Это напоминания внутри журнала, не фоновые уведомления. Показания датчиков не считываются.",
+                color = TextMuted, fontSize = 10.5.sp, lineHeight = 16.8.sp,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }
@@ -660,8 +661,8 @@ private fun SupportCard(narrow: Boolean) {
 
     BackupCard(Icons.Outlined.Favorite, "Поддержать проект", "Если пригодилось", narrow) {
         Text(
-            "Прошивка бесплатная, и так будет всегда. Если вы повторили проект " +
-                "и он оказался полезным, можно поддержать его добровольным донатом через СБП.",
+            "Приложение бесплатное и без рекламы, и так будет всегда. Если Вам приложение " +
+                "оказалось полезным, можно поддержать его добровольным донатом через СБП.",
             color = TextBody, fontSize = 11.5.sp, lineHeight = 19.sp,
         )
         Box(Modifier.padding(top = 11.dp)) {

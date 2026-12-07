@@ -67,9 +67,30 @@ import ru.fermocontrol.ui.theme.paletteById
 import ru.fermocontrol.ui.rememberBackupActions
 import ru.fermocontrol.data.BackupManager
 import ru.fermocontrol.data.ExternalBackup
+import android.content.Intent
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import ru.fermocontrol.data.Updater
+import java.io.File
 
 
 class MainActivity : ComponentActivity() {
+
+private fun installUpdate(file: File) {
+    if (!packageManager.canRequestPackageInstalls()) {
+        Toast.makeText(this, "Разрешите установку из этого приложения и нажмите кнопку ещё раз.", Toast.LENGTH_LONG).show()
+        startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+        )
+        return
+    }
+    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+    startActivity(
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    )
+}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -192,7 +213,10 @@ class MainActivity : ComponentActivity() {
                                     onImport = { backup.restoreBackup() },
                                     onShare = { backup.shareBackup() },
                                     onCsv = { backup.saveCsv() },
-                                    onCheckUpdates = journal::checkUpdates,
+                                    onCheckUpdates = {
+                                        val apk = journal.updateFile
+                                        if (apk != null) installUpdate(apk) else journal.checkUpdates()
+                                    },
                                     onIntervalChange = journal::changeInterval,
                                     onPaceChange = journal::changePace,
                                     onPaletteChange = journal::changePalette,
@@ -324,10 +348,49 @@ class JournalViewModel(application: Application) :
     var pace by mutableStateOf(settingsStore.pace)
         private set
 	
-    var updateStatus by mutableStateOf(
-        "Сервер обновлений и установка Android-сборок не подключены."
-    )
+    var updateStatus by mutableStateOf("Обновления не проверялись.")
         private set
+
+    var updateBusy by mutableStateOf(false)
+        private set
+
+    var updateFile by mutableStateOf<File?>(null)
+        private set
+
+    fun checkUpdates() {
+        if (updateBusy) return
+        updateBusy = true
+        updateFile = null
+        updateStatus = "Проверяем…"
+
+        scope.launch {
+            try {
+                val app = getApplication<Application>()
+                val current = app.packageManager
+                    .getPackageInfo(app.packageName, 0).versionName ?: "0"
+                val info = Updater.latest()
+
+                when {
+                    info == null -> updateStatus = "В репозитории нет релиза с APK."
+                    !Updater.isNewer(info.tag, current) ->
+                        updateStatus = "Установлена последняя версия (v$current)."
+                    else -> {
+                        updateStatus = "Скачиваем ${info.tag}…"
+                        updateFile = Updater.download(app, info)
+                        updateStatus = "Версия ${info.tag} скачана. Нажмите «Установить»."
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w("Fermocontrol", "Update check failed", error)
+                updateStatus = "Не удалось проверить обновления: " +
+                    (error.localizedMessage ?: "нет соединения")
+            } finally {
+                updateBusy = false
+            }
+        }
+    }
 
     // Храним идентификатор, а актуальную партию берём из batches.
     private var weighingBatchId by mutableStateOf<Long?>(null)
@@ -984,10 +1047,6 @@ class JournalViewModel(application: Application) :
         if (!percentPerDay.isFinite() || percentPerDay !in 0.1..20.0) return
         pace = percentPerDay
         settingsStore.pace = percentPerDay
-    }
-
-    fun checkUpdates() {
-        updateStatus = "Проверка недоступна: сервер обновлений не подключён."
     }
 
     override fun onCleared() {
