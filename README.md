@@ -84,13 +84,14 @@ Android-приложение для учёта и контроля домашн�
 
 Кнопки-иконки для связи с автором: MAX, Telegram, WhatsApp и GitHub (контакты в разделе [Контакты](#контакты)).
 ## Скриншоты
-<img width="1080" height="2340" alt="Screenshot_20261208_112424_Fermocontrol" src="https://github.com/user-attachments/assets/07ed81fa-bf8a-4419-b77a-05dcb1771829" />
-<img width="1080" height="2340" alt="Screenshot_20261208_112354_Fermocontrol" src="https://github.com/user-attachments/assets/600e4954-60bf-4be6-848b-168ddd2c3574" />
-<img width="1080" height="2340" alt="Screenshot_20261208_112339_Fermocontrol" src="https://github.com/user-attachments/assets/85a8ac1e-da16-4a31-8ece-a7e24dbb27b9" />
-<img width="1080" height="2340" alt="Screenshot_20261208_112328_Fermocontrol" src="https://github.com/user-attachments/assets/7a683864-9e35-4fe8-a55e-5618f656b34c" />
-<img width="1080" height="2340" alt="Screenshot_20261208_112307_Fermocontrol" src="https://github.com/user-attachments/assets/c37de0e6-7707-4186-9b55-6c1699f7af9b" />
-<img width="1080" height="2340" alt="Screenshot_20261208_112255_Fermocontrol" src="https://github.com/user-attachments/assets/3308fa9d-d81f-42a7-bc68-ed74bbc2435c" />
-<img width="1080" height="2340" alt="Screenshot_20261208_112238_Fermocontrol" src="https://github.com/user-attachments/assets/0ccb882f-c8ca-4c43-b84b-d3427512a12a" />
+<p align="center">
+<img width="260" alt="Screenshot_20261208_112424_Fermocontrol" src="https://github.com/user-attachments/assets/07ed81fa-bf8a-4419-b77a-05dcb1771829" />
+<img width="260" alt="Screenshot_20261208_112354_Fermocontrol" src="https://github.com/user-attachments/assets/600e4954-60bf-4be6-848b-168ddd2c3574" />
+<img width="260" alt="Screenshot_20261208_112339_Fermocontrol" src="https://github.com/user-attachments/assets/85a8ac1e-da16-4a31-8ece-a7e24dbb27b9" />
+<img width="260" alt="Screenshot_20261208_112328_Fermocontrol" src="https://github.com/user-attachments/assets/7a683864-9e35-4fe8-a55e-5618f656b34c" />
+<img width="260" alt="Screenshot_20261208_112307_Fermocontrol" src="https://github.com/user-attachments/assets/c37de0e6-7707-4186-9b55-6c1699f7af9b" />
+<img width="260" alt="Screenshot_20261208_112255_Fermocontrol" src="https://github.com/user-attachments/assets/3308fa9d-d81f-42a7-bc68-ed74bbc2435c" />
+<img width="260" alt="Screenshot_20261208_112238_Fermocontrol" src="https://github.com/user-attachments/assets/0ccb882f-c8ca-4c43-b84b-d3427512a12a" />
 
 ## Установка
 
